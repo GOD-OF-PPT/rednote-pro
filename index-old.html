@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>RedNote Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+        * { font-family: 'Noto Sans SC', sans-serif; }
+        .card-container { width: 1080px; height: 1440px; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen">
+        <!-- Left Control Panel -->
+        <div class="w-96 bg-white shadow-lg overflow-y-auto p-6">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold mb-4">RedNote Pro</h1>
+                <button onclick="exportAll()" class="w-full bg-blue-600 text-white py-3 rounded-lg flex items-center justify-center gap-2 hover:bg-blue-700">
+                    <i data-lucide="download"></i>
+                    <span>打包下载</span>
+                </button>
+            </div>
+
+            <!-- Style Picker -->
+            <div class="mb-6">
+                <h3 class="font-bold mb-3">风格选择</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setStyle('shockwave')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">冲击波</button>
+                    <button onclick="setStyle('diffused')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">弥散光</button>
+                    <button onclick="setStyle('sticker')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">贴纸风</button>
+                    <button onclick="setStyle('handdrawn')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">手账感</button>
+                    <button onclick="setStyle('cinematic')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">电影感</button>
+                    <button onclick="setStyle('techblue')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100 bg-blue-50">科技蓝</button>
+                    <button onclick="setStyle('minimalist')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">极简白</button>
+                    <button onclick="setStyle('memo')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">备忘录</button>
+                    <button onclick="setStyle('geek')" class="style-btn px-3 py-2 border rounded hover:bg-gray-100">极客黑</button>
+                </div>
+            </div>
+
+            <!-- Font Settings -->
+            <div class="mb-6">
+                <h3 class="font-bold mb-3">字体设置</h3>
+                <div class="mb-3">
+                    <label class="block text-sm mb-1">封面字号: <span id="coverSizeLabel">48</span>px</label>
+                    <input type="range" min="20" max="100" value="48" oninput="updateCoverSize(this.value)" class="w-full">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">正文字号: <span id="contentSizeLabel">24</span>px</label>
+                    <input type="range" min="12" max="40" value="24" oninput="updateContentSize(this.value)" class="w-full">
+                </div>
+            </div>
+
+            <!-- Color Settings -->
+            <div class="mb-6">
+                <h3 class="font-bold mb-3">颜色自定义</h3>
+                <div class="mb-3">
+                    <label class="block text-sm mb-1">背景色</label>
+                    <input type="color" value="#1e3a8a" oninput="updateBgColor(this.value)" class="w-full h-10 rounded">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">文字色</label>
+                    <input type="color" value="#ffffff" oninput="updateTextColor(this.value)" class="w-full h-10 rounded">
+                </div>
+            </div>
+
+            <!-- Cover Image -->
+            <div class="mb-6">
+                <h3 class="font-bold mb-3">封面配图</h3>
+                <input type="file" accept="image/*" onchange="uploadImage(event)" class="w-full mb-2">
+                <button onclick="removeImage()" class="w-full px-3 py-2 border rounded hover:bg-gray-100">删除图片</button>
+            </div>
+
+            <!-- Content Input -->
+            <div class="mb-6">
+                <h3 class="font-bold mb-3">内容输入</h3>
+                <div class="mb-3">
+                    <label class="block text-sm mb-1">主标题</label>
+                    <input type="text" value="阿星最重要的任务" oninput="updateTitle(this.value)" class="w-full px-3 py-2 border rounded">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm mb-1">期数/日期</label>
+                    <input type="text" value="VOL.01 | 2025" oninput="updateVolume(this.value)" class="w-full px-3 py-2 border rounded">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm mb-1">标签/作者</label>
+                    <input type="text" value="超级全！快收藏！" oninput="updateTag(this.value)" class="w-full px-3 py-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">正文内容</label>
+                    <textarea oninput="updateContent(this.value)" rows="10" class="w-full px-3 py-2 border rounded">就是让自己变得更好。变得更好，不是为了配得上谁，而是为了让自己有更多选择的权利，有更多选择的自由。
+
+当你变得更好，你会发现，你的世界也会变得更好。你会遇到更好的人，经历更好的事，拥有更好的生活。
+
+所以，不要停下脚步，不要放弃努力。每一天都要比昨天更好一点，每一刻都要比上一刻更进步一点。
+
+记住，你值得拥有最好的一切。</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Preview Area -->
+        <div class="flex-1 overflow-y-auto p-8 bg-gray-50">
+            <div id="preview" class="space-y-8"></div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            style: 'techblue',
+            coverSize: 48,
+            contentSize: 24,
+            bgColor: '#1e3a8a',
+            textColor: '#ffffff',
+            coverImage: null,
+            title: '阿星最重要的任务',
+            volume: 'VOL.01 | 2025',
+            tag: '超级全！快收藏！',
+            content: '就是让自己变得更好。变得更好，不是为了配得上谁，而是为了让自己有更多选择的权利，有更多选择的自由。\n\n当你变得更好，你会发现，你的世界也会变得更好。你会遇到更好的人，经历更好的事，拥有更好的生活。\n\n所以，不要停下脚步，不要放弃努力。每一天都要比昨天更好一点，每一刻都要比上一刻更进步一点。\n\n记住，你值得拥有最好的一切。'
+        };
+
+        const styles = {
+            shockwave: { bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', text: '#ffffff' },
+            diffused: { bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', text: '#ffffff' },
+            sticker: { bg: '#fef3c7', text: '#92400e' },
+            handdrawn: { bg: '#fce7f3', text: '#831843' },
+            cinematic: { bg: 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)', text: '#ffffff' },
+            techblue: { bg: '#1e3a8a', text: '#ffffff' },
+            minimalist: { bg: '#ffffff', text: '#000000' },
+            memo: { bg: '#fef9e7', text: '#4a5568' },
+            geek: { bg: '#000000', text: '#00ff00' }
+        };
+
+        function setStyle(style) {
+            state.style = style;
+            const s = styles[style];
+            state.bgColor = s.bg.includes('gradient') ? s.bg : s.bg;
+            state.textColor = s.text;
+            document.querySelectorAll('.style-btn').forEach(btn => btn.classList.remove('bg-blue-50'));
+            event.target.classList.add('bg-blue-50');
+            render();
+        }
+
+        function updateCoverSize(val) {
+            state.coverSize = val;
+            document.getElementById('coverSizeLabel').textContent = val;
+            render();
+        }
+
+        function updateContentSize(val) {
+            state.contentSize = val;
+            document.getElementById('contentSizeLabel').textContent = val;
+            render();
+        }
+
+        function updateBgColor(val) {
+            state.bgColor = val;
+            render();
+        }
+
+        function updateTextColor(val) {
+            state.textColor = val;
+            render();
+        }
+
+        function uploadImage(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    state.coverImage = ev.target.result;
+                    render();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeImage() {
+            state.coverImage = null;
+            render();
+        }
+
+        function updateTitle(val) {
+            state.title = val;
+            render();
+        }
+
+        function updateVolume(val) {
+            state.volume = val;
+            render();
+        }
+
+        function updateTag(val) {
+            state.tag = val;
+            render();
+        }
+
+        function updateContent(val) {
+            state.content = val;
+            render();
+        }
+
+        function paginateContent() {
+            const maxHeight = 1200;
+            const shadow = document.createElement('div');
+            shadow.style.cssText = `position:absolute;left:-9999px;width:1000px;font-size:${state.contentSize}px;line-height:1.8;padding:40px;`;
+            document.body.appendChild(shadow);
+
+            const paragraphs = state.content.split('\n').filter(p => p.trim());
+            const pages = [];
+            let currentPage = [];
+            let currentHeight = 0;
+
+            for (const p of paragraphs) {
+                shadow.innerHTML = [...currentPage, p].join('<br><br>');
+                const h = shadow.offsetHeight;
+                
+                if (h > maxHeight && currentPage.length > 0) {
+                    pages.push(currentPage.join('\n\n'));
+                    currentPage = [p];
+                } else {
+                    currentPage.push(p);
+                }
+            }
+
+            if (currentPage.length > 0) {
+                pages.push(currentPage.join('\n\n'));
+            }
+
+            document.body.removeChild(shadow);
+            return pages;
+        }
+
+        function render() {
+            const preview = document.getElementById('preview');
+            const pages = paginateContent();
+            
+            let html = `
+                <div class="card-container rounded-2xl shadow-2xl overflow-hidden mx-auto" style="background:${state.bgColor};color:${state.textColor}">
+                    ${state.coverImage ? `<img src="${state.coverImage}" class="w-full h-full object-cover absolute opacity-30">` : ''}
+                    <div class="relative h-full flex flex-col justify-between p-16">
+                        <div>
+                            <div class="text-sm opacity-80 mb-4">${state.volume}</div>
+                            <h1 class="font-black leading-tight mb-6" style="font-size:${state.coverSize}px">${state.title}</h1>
+                            <div class="text-lg opacity-90">${state.tag}</div>
+                        </div>
+                        <div class="text-sm opacity-60">RedNote Pro</div>
+                    </div>
+                </div>
+            `;
+
+            pages.forEach((pageContent, i) => {
+                html += `
+                    <div class="card-container rounded-2xl shadow-2xl overflow-hidden mx-auto" style="background:${state.bgColor};color:${state.textColor}">
+                        <div class="h-full flex flex-col p-16">
+                            <div class="text-sm opacity-60 mb-8">${state.volume}</div>
+                            <div class="flex-1 overflow-hidden" style="font-size:${state.contentSize}px;line-height:1.8">
+                                ${pageContent.split('\n\n').map(p => `<p class="mb-6">${p}</p>`).join('')}
+                            </div>
+                            <div class="flex justify-between text-sm opacity-60 mt-8">
+                                <span>RedNote Pro</span>
+                                <span>Page ${i + 1}/${pages.length}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            preview.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        async function exportAll() {
+            const cards = document.querySelectorAll('.card-container');
+            const zip = new JSZip();
+            
+            for (let i = 0; i < cards.length; i++) {
+                const canvas = await html2canvas(cards[i], { scale: 2 });
+                const blob = await new Promise(resolve => canvas.toBlob(resolve));
+                zip.file(`rednote-${i === 0 ? 'cover' : 'page-' + i}.png`, blob);
+            }
+            
+            const content = await zip.generateAsync({ type: 'blob' });
+            saveAs(content, 'rednote-pro-export.zip');
+        }
+
+        lucide.createIcons();
+        render();
+    </script>
+</body>
+</html>
